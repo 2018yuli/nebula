@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.title}}</title>
+    <link href="{{ossUrl}}/resource/css/bootstrap.min.css" rel="stylesheet"/>
+    <link href="{{ossUrl}}/resource/css/font-awesome.min.css" rel="stylesheet"/>
+    <link href="{{ossUrl}}/resource/css/main/animate.min.css" rel="stylesheet"/>
+    <link href="{{ossUrl}}/resource/css/main/style.min862f.css" rel="stylesheet"/>
+    <style>
+        body { background:#f4f7fb; color:#1f2937; }
+        .tasks-app { padding:14px 18px; min-height:calc(100vh - 50px); }
+        .task-shell { max-width:1480px; margin:0 auto; }
+        .page-header { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; margin:0 0 10px; padding:0; border:0; }
+        .page-title { margin:0; font-size:22px; font-weight:600; line-height:1.2; }
+        .page-subtitle { margin-top:4px; color:#667085; font-size:12px; max-width:780px; }
+        .page-actions .btn { border-radius:6px; }
+        .toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; }
+        .project-selector { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+        .project-selector label { margin:0; color:#475467; font-weight:600; white-space:nowrap; }
+        .project-select { width:360px; max-width:100%; }
+        .view-switch .btn { margin-right:6px; margin-bottom:6px; border-radius:6px; }
+        .tool-right { display:flex; align-items:center; justify-content:flex-end; gap:10px; min-width:340px; }
+        .filter-box { width:320px; max-width:100%; border-radius:20px; }
+        .project-required { background:#fff; border:1px dashed #cbd5e1; border-radius:8px; padding:34px 20px; text-align:center; color:#667085; }
+        .task-tree-wrap { background:#fff; border:1px solid #dde5ef; border-radius:8px; overflow:auto; box-shadow:0 1px 10px rgba(17, 24, 39, .07); max-height:calc(100vh - 150px); min-height:620px; }
+        .task-tree-row { position:relative; display:flex; align-items:center; min-height:34px; border-top:1px solid #eef2f7; background:#fff; padding-left:calc(var(--depth) * 22px); cursor:pointer; }
+        .task-tree-row:first-child { border-top:0; }
+        .task-tree-row.priority-row-Low { background:linear-gradient(90deg, #f8fafc 0%, #eef2f7 100%); }
+        .task-tree-row.priority-row-Normal { background:linear-gradient(90deg, #eff6ff 0%, #dbeafe 100%); }
+        .task-tree-row.priority-row-High { background:linear-gradient(90deg, #fff7ed 0%, #fde68a 100%); }
+        .task-tree-row.priority-row-Urgent { background:linear-gradient(90deg, #fef2f2 0%, #fecaca 100%); }
+        .task-tree-row.priority-row-Low:hover { background:linear-gradient(90deg, #f1f5f9 0%, #e2e8f0 100%); }
+        .task-tree-row.priority-row-Normal:hover { background:linear-gradient(90deg, #dbeafe 0%, #bfdbfe 100%); }
+        .task-tree-row.priority-row-High:hover { background:linear-gradient(90deg, #ffedd5 0%, #fcd34d 100%); }
+        .task-tree-row.priority-row-Urgent:hover { background:linear-gradient(90deg, #fee2e2 0%, #fca5a5 100%); }
+        .task-tree-row[draggable="true"] { cursor:move; }
+        .task-tree-row.is-dragging { opacity:.45; }
+        .task-tree-row.drop-before { box-shadow:inset 0 3px 0 #409eff; }
+        .task-tree-row.drop-after { box-shadow:inset 0 -3px 0 #409eff; }
+        .task-tree-row.drop-inside { background:linear-gradient(90deg, #eef6ff 0%, #dbeafe 100%); }
+        .task-branch { width:34px; align-self:stretch; position:relative; flex:0 0 auto; }
+        .task-branch:before { content:""; position:absolute; left:15px; top:0; bottom:0; border-left:1px dashed #52627c; opacity:.55; }
+        .task-branch:after { content:""; position:absolute; left:15px; top:17px; width:18px; border-top:1px dashed #52627c; opacity:.55; }
+        .task-tree-row[data-depth="0"] .task-branch:before,
+        .task-tree-row[data-depth="0"] .task-branch:after { display:none; }
+        .task-main { min-width:0; flex:1 1 auto; padding:4px 10px 4px 0; }
+        .task-line { display:flex; align-items:center; min-width:0; gap:8px; white-space:nowrap; }
+        .task-number { color:#79828c; font-size:12px; min-width:26px; flex:0 0 auto; }
+        .task-name { font-size:13px; color:#111827; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; min-width:120px; }
+        .task-inline-meta { color:#667085; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:0 1 auto; max-width:42%; }
+        .task-inline-meta .fa { margin-right:4px; color:#667085; }
+        .task-inline-meta span { margin-left:10px; }
+        .task-actions { width:420px; flex:0 0 auto; padding-right:14px; text-align:right; white-space:nowrap; }
+        .task-actions .btn-link { font-size:16px; padding:0; margin-left:12px; color:#fff; text-decoration:none; }
+        .task-tree-row:hover .task-actions .btn-link { color:#409eff; }
+        .task-actions .btn-link.is-on { color:#409eff; }
+        .task-actions .task-action-btn { margin-left:8px; border-radius:6px; }
+        .status-pill, .priority-pill { display:inline-block; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:600; border:1px solid transparent; white-space:nowrap; }
+        .status-success { color:#0f766e; background:#ccfbf1; border-color:#99f6e4; }
+        .status-warning { color:#b45309; background:#fef3c7; border-color:#fde68a; }
+        .status-default { color:#475467; background:#f2f4f7; border-color:#d0d5dd; }
+        .priority-Low { color:#475467; background:#f2f4f7; border-color:#d0d5dd; }
+        .priority-Normal { color:#1d4ed8; background:#dbeafe; border-color:#bfdbfe; }
+        .priority-High { color:#b45309; background:#fef3c7; border-color:#fde68a; }
+        .priority-Urgent { color:#b42318; background:#fee4e2; border-color:#fecdca; }
+        .kanban-board { display:none; grid-template-columns:repeat(5, minmax(210px, 1fr)); gap:12px; align-items:start; overflow-x:auto; }
+        .kanban-column { background:#fff; border:1px solid #dde5ef; border-radius:8px; min-height:360px; max-height:calc(100vh - 150px); overflow:auto; }
+        .kanban-title { display:flex; align-items:center; justify-content:space-between; padding:9px 12px; border-bottom:1px solid #eef2f7; font-size:13px; font-weight:600; color:#344054; }
+        .kanban-list { padding:8px; }
+        .kanban-card { border:1px solid #e5e7eb; border-radius:8px; padding:8px 10px; margin-bottom:8px; background:#fff; }
+        .kanban-card-title { font-size:13px; font-weight:600; color:#111827; line-height:1.4; word-break:break-word; }
+        .kanban-card-meta { margin-top:8px; color:#667085; font-size:12px; line-height:1.7; }
+        .empty-state { background:#fff; border:1px dashed #cbd5e1; border-radius:8px; padding:34px 20px; text-align:center; color:#667085; }
+        .modal .form-group { margin-bottom:14px; }
+        body.view-kanban .task-tree-wrap { display:none; }
+        body.view-kanban .kanban-board { display:grid; }
+        @media (max-width:1199px) {
+            .kanban-board { grid-template-columns:repeat(3, minmax(230px, 1fr)); }
+        }
+        @media (max-width:767px) {
+            .tasks-app { padding:16px; }
+            .page-header, .toolbar, .tool-right, .project-selector { display:block; }
+            .page-actions, .filter-box, .tool-right, .project-select { margin-top:12px; width:100%; min-width:0; }
+            .task-tree-wrap { overflow:auto; max-height:none; min-height:0; }
+            .task-tree-row { min-width:940px; }
+            .kanban-board { grid-template-columns:repeat(5, 260px); }
+        }
+    </style>
+</head>
+<body>
+<div class="tasks-app">
+    <div class="task-shell">
+        {{if .selectedProject}}
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">{{.selectedProject.projectName}} - 任务</h1>
+                <div class="page-subtitle">任务只在当前项目内维护，默认以任务树展示；拖动任务可调整同级顺序或移动为子任务，编号按原任务树算法自动生成。</div>
+            </div>
+            <div class="page-actions">
+                <a href="#" class="btn btn-primary" id="btn-new-task"><i class="fa fa-plus"></i> 新建任务</a>
+                <a href="/coder/projects" class="btn btn-white"><i class="fa fa-folder-open"></i> 返回项目</a>
+                <a href="/coder/tasks?projectId={{.projectId}}&scope={{.scope}}" class="btn btn-white"><i class="fa fa-refresh"></i> 刷新</a>
+            </div>
+        </div>
+
+        <div class="project-selector">
+            <label for="project-switcher">当前项目</label>
+            <select class="form-control project-select" id="project-switcher">
+                {{range .projects}}
+                <option value="{{.id}}" {{if eq .id $.projectId}}selected{{end}}>{{.projectNo}} - {{.projectName}}</option>
+                {{end}}
+            </select>
+        </div>
+
+        <div class="toolbar">
+            <div>
+                <div class="view-switch">
+                    <button type="button" class="btn btn-primary btn-sm" data-view="tree"><i class="fa fa-sitemap"></i> 任务树</button>
+                    <button type="button" class="btn btn-default btn-sm" data-view="kanban"><i class="fa fa-columns"></i> 看板</button>
+                </div>
+            </div>
+            <div class="tool-right">
+                <input type="text" class="form-control filter-box" id="task-filter" placeholder="筛选任务、负责人、确认人或说明">
+            </div>
+        </div>
+
+        <div class="task-tree-wrap" id="task-tree-list">
+            {{range .tasks}}
+            <div class="task-tree-row priority-row-{{.priority}}"
+                 draggable="true"
+                 style="--depth:{{.depth}}"
+                 data-id="{{.id}}"
+                 data-parent-id="{{.parentId}}"
+                 data-depth="{{.depth}}"
+                 data-status="{{.status}}"
+                 data-search="{{.num}} {{.taskName}} {{.taskRemark}} {{.ownerName}} {{.confirmers}} {{.status}} {{.priority}} {{.assignmentBranch}}">
+                <div class="task-branch"></div>
+                <div class="task-main">
+                    <div class="task-line">
+                        <span class="task-number">{{.num}}</span>
+                        <span class="task-name">{{.taskName}}</span>
+                        <span class="status-pill status-{{.statusClass}}">{{.status}}</span>
+                        <span class="priority-pill priority-{{.priority}}">{{.priority}}</span>
+                        <span class="task-inline-meta">
+                        <span><i class="fa fa-user"></i>{{.ownerName}}</span>
+                        <span><i class="fa fa-check-square-o"></i>{{.confirmers}}</span>
+                        {{if .assignmentBranch}}<span><i class="fa fa-code-fork"></i> {{.assignmentBranch}}</span>{{end}}
+                        {{if .codexTaskFile}}<span><i class="fa fa-file-text-o"></i> {{.codexTaskFile}}</span>{{end}}
+                        {{if .codexStatus}}<span><i class="fa fa-terminal"></i> {{.codexStatus}}</span>{{end}}
+                        {{if .childCount}}<span><i class="fa fa-sitemap"></i> {{.childCompletedCount}}/{{.childCount}}</span>{{end}}
+                        {{if eq .isMilestone 1}}<span><i class="fa fa-flag"></i> 里程碑</span>{{end}}
+                        </span>
+                    </div>
+                </div>
+                <div class="task-actions" data-stop-row="1">
+                    <a href="#" title="新建子任务" class="btn-link btn-add-child-task"><i class="fa fa-plus-circle"></i></a>
+                    <a href="#" title="编辑任务" class="btn-link btn-edit-task"
+                       data-id="{{.id}}"
+                       data-project-id="{{.projectId}}"
+                       data-task-name="{{.taskName}}"
+                       data-task-remark="{{.taskRemark}}"
+                       data-task-start-date="{{.taskStartDate}}"
+                       data-task-end-date="{{.taskEndDate}}"
+                       data-plan-days="{{.planDays}}"
+                       data-actual-days="{{.actualDays}}"
+                       data-owner-name="{{.ownerName}}"
+                       data-confirmers="{{.confirmers}}"
+                       data-status="{{.status}}"
+                       data-priority="{{.priority}}"
+                       data-is-milestone="{{.isMilestone}}"
+                       data-parent-id="{{.parentId}}"><i class="fa fa-pencil"></i></a>
+                    <a href="#" title="里程碑" class="btn-link {{if eq .isMilestone 1}}is-on{{end}} btn-toggle-milestone"><i class="fa fa-flag"></i></a>
+                    {{if .codexLogFile}}
+                    <button type="button" class="btn btn-info btn-xs task-action-btn btn-codex-log" data-id="{{.id}}" data-name="{{.taskName}}">View Codex Log</button>
+                    {{end}}
+                    {{if .assignmentPrUrl}}
+                    <a href="{{.assignmentPrReviewUrl}}" target="_blank" class="btn btn-primary btn-xs task-action-btn">Review PR</a>
+                    <button type="button" class="btn {{if eq .assignmentStatus "Workspace Closed"}}btn-default{{else}}btn-danger{{end}} btn-xs task-action-btn btn-close-task" data-id="{{.id}}" data-name="{{.taskName}}">Close Task</button>
+                    {{else if .assignmentBranch}}
+                    <button type="button" class="btn btn-success btn-xs task-action-btn btn-complete-task" data-id="{{.id}}" data-name="{{.taskName}}">Complete</button>
+                    {{else}}
+                    <a href="#" title="Assign to Codex" class="btn-link btn-assign-task" data-id="{{.id}}" data-name="{{.taskName}}"><i class="fa fa-terminal"></i></a>
+                    {{end}}
+                    <a href="#" title="删除任务" class="btn-link btn-remove-task" data-id="{{.id}}" data-name="{{.taskName}}"><i class="fa fa-trash"></i></a>
+                </div>
+            </div>
+            {{end}}
+        </div>
+
+        <div class="kanban-board" id="task-kanban-board">
+            <div class="kanban-column" data-status="To Assign"><div class="kanban-title">待指派 <span class="kanban-count">0</span></div><div class="kanban-list"></div></div>
+            <div class="kanban-column" data-status="In Progress"><div class="kanban-title">进行中 <span class="kanban-count">0</span></div><div class="kanban-list"></div></div>
+            <div class="kanban-column" data-status="Completed"><div class="kanban-title">已完成 <span class="kanban-count">0</span></div><div class="kanban-list"></div></div>
+            <div class="kanban-column" data-status="Confirmed"><div class="kanban-title">已确认 <span class="kanban-count">0</span></div><div class="kanban-list"></div></div>
+            <div class="kanban-column" data-status="Closed"><div class="kanban-title">已关闭 <span class="kanban-count">0</span></div><div class="kanban-list"></div></div>
+        </div>
+        <div class="empty-state" id="task-empty" style="display:none;">没有匹配的任务。</div>
+        {{else}}
+        <div class="project-required">
+            <h3>请先选择项目</h3>
+            <p>任务入口已收敛到项目内，请选择一个项目进入对应的任务树。</p>
+            <div class="project-selector" style="justify-content:center; margin:18px 0 0;">
+                <label for="project-switcher">项目</label>
+                <select class="form-control project-select" id="project-switcher">
+                    <option value="">请选择项目</option>
+                    {{range .projects}}
+                    <option value="{{.id}}">{{.projectNo}} - {{.projectName}}</option>
+                    {{end}}
+                </select>
+            </div>
+        </div>
+        {{end}}
+    </div>
+</div>
+
+<div class="modal fade" id="task-assign-modal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="task-assign-form">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
+                    <h4 class="modal-title">Assign Task</h4>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="assign-task-id">
+                    <div class="form-group">
+                        <label>Task</label>
+                        <input type="text" class="form-control" id="assign-task-name" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label>nebula-code-server Template</label>
+                        <select class="form-control" id="assign-template" required></select>
+                    </div>
+                    <div class="empty-state" id="assign-template-empty" style="display:none;">No nebula-code-server templates are available.</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-white" data-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary" id="assign-submit">Assign</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="codex-log-modal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
+                <h4 class="modal-title" id="codex-log-title">Codex Log</h4>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Status</label>
+                    <input type="text" class="form-control" id="codex-log-status" disabled>
+                </div>
+                <pre id="codex-log-content" style="min-height:360px; max-height:60vh; overflow:auto; white-space:pre-wrap; word-break:break-word; background:#111827; color:#e5e7eb; border:0; border-radius:6px; padding:12px;"></pre>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-white" data-dismiss="modal">关闭</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="task-modal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="task-form">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
+                    <h4 class="modal-title" id="task-modal-title">新建任务</h4>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="id" id="task-id">
+                    <input type="hidden" name="projectId" id="task-project-id" value="{{.projectId}}">
+                    <input type="hidden" name="parentId" id="task-parent-id" value="0">
+                    <div class="form-group">
+                        <label>所属项目</label>
+                        <input type="text" class="form-control" value="{{if .selectedProject}}{{.selectedProject.projectNo}} - {{.selectedProject.projectName}}{{end}}" disabled>
+                    </div>
+                    <div class="form-group" id="task-parent-display-wrap" style="display:none;">
+                        <label>父任务</label>
+                        <input type="text" class="form-control" id="task-parent-display" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label>任务名称</label>
+                        <input type="text" class="form-control" name="taskName" id="task-name" maxlength="128" required>
+                    </div>
+                    <div class="form-group">
+                        <label>任务说明</label>
+                        <textarea class="form-control" rows="3" name="taskRemark" id="task-remark"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label>负责人</label>
+                                <input type="text" class="form-control" name="ownerName" id="task-owner-name">
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label>确认人</label>
+                                <input type="text" class="form-control" name="confirmers" id="task-confirmers">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label>计划开始</label>
+                                <input type="date" class="form-control" name="taskStartDate" id="task-start-date">
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label>计划结束</label>
+                                <input type="date" class="form-control" name="taskEndDate" id="task-end-date">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-4">
+                            <div class="form-group">
+                                <label>计划天数</label>
+                                <input type="number" min="0" class="form-control" name="planDays" id="task-plan-days" value="0">
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="form-group">
+                                <label>实际天数</label>
+                                <input type="number" min="0" class="form-control" name="actualDays" id="task-actual-days" value="0">
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="form-group">
+                                <label>里程碑</label>
+                                <select class="form-control" name="isMilestone" id="task-is-milestone">
+                                    <option value="0">否</option>
+                                    <option value="1">是</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label>状态</label>
+                                <select class="form-control" name="status" id="task-status">
+                                    <option value="To Assign">To Assign</option>
+                                    <option value="In Progress">In Progress</option>
+                                    <option value="Completed">Completed</option>
+                                    <option value="Confirmed">Confirmed</option>
+                                    <option value="Closed">Closed</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label>优先级</label>
+                                <select class="form-control" name="priority" id="task-priority">
+                                    <option value="Low">Low</option>
+                                    <option value="Normal">Normal</option>
+                                    <option value="High">High</option>
+                                    <option value="Urgent">Urgent</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-white" data-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="{{ossUrl}}/resource/js/jquery.min.js"></script>
+<script src="{{ossUrl}}/resource/js/bootstrap.min.js"></script>
+<script src="{{ossUrl}}/resource/yunfan/coder-tasks.js"></script>
+<script>
+    $(function () {
+        initCoderTasks({
+            projectId: "{{.projectId}}",
+            projectName: "{{if .selectedProject}}{{.selectedProject.projectName}}{{end}}",
+            scope: "{{.scope}}"
+        });
+    });
+</script>
+</body>
+</html>

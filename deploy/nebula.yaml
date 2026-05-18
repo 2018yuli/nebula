@@ -1,0 +1,133 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nebula
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: nebula
+  namespace: nebula
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: nebula-workspace-manager
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces", "nodes", "pods", "services", "endpoints", "configmaps"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: nebula-workspace-manager
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: nebula-workspace-manager
+subjects:
+  - kind: ServiceAccount
+    name: nebula
+    namespace: nebula
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: nebula-data
+  namespace: nebula
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nebula
+  namespace: nebula
+  labels:
+    app.kubernetes.io/name: nebula
+    app.kubernetes.io/component: portal
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: nebula
+      app.kubernetes.io/component: portal
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: nebula
+        app.kubernetes.io/component: portal
+    spec:
+      serviceAccountName: nebula
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: nebula-data
+      containers:
+        - name: nebula
+          image: nebula:v1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: admin
+              containerPort: 8199
+            - name: api
+              containerPort: 8089
+          env:
+            - name: TZ
+              value: Asia/Shanghai
+            - name: NEBULA_WORKSPACE_CODE_SERVER_IMAGE
+              value: "nebula-code-server:4.115.0-ls332"
+            - name: NEBULA_WORKSPACE_GIT_USER_NAME
+              value: "l898974766"
+            - name: NEBULA_WORKSPACE_GIT_USER_EMAIL
+              value: "l898974766@outlook.com"
+            - name: NEBULA_WORKSPACE_NEXTCLOUD_IMAGE
+              value: "nebula-nextcloud:33.0.2-ls425"
+          volumeMounts:
+            - name: data
+              mountPath: /opt/nebula/data
+          readinessProbe:
+            httpGet:
+              path: /login
+              port: admin
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /login
+              port: admin
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 3
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nebula
+  namespace: nebula
+  labels:
+    app.kubernetes.io/name: nebula
+    app.kubernetes.io/component: portal
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: nebula
+    app.kubernetes.io/component: portal
+  ports:
+    - name: admin
+      port: 8199
+      targetPort: admin
+    - name: api
+      port: 8089
+      targetPort: api

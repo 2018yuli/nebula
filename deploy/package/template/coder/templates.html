@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.title}}</title>
+    <link href="{{ossUrl}}/resource/css/bootstrap.min.css" rel="stylesheet"/>
+    <link href="{{ossUrl}}/resource/css/font-awesome.min.css" rel="stylesheet"/>
+    <link href="{{ossUrl}}/resource/css/main/animate.min.css" rel="stylesheet"/>
+    <link href="{{ossUrl}}/resource/css/main/style.min862f.css" rel="stylesheet"/>
+    <style>
+        body { background:#f3f6fb; color:#1f2937; }
+        .coder-app { padding:24px; }
+        .page-shell { max-width:1280px; margin:0 auto; }
+        .page-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:20px; }
+        .page-title { margin:0; font-size:30px; font-weight:600; line-height:1.2; }
+        .page-subtitle { margin-top:8px; color:#667085; font-size:14px; max-width:760px; }
+        .summary-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:14px; margin-bottom:20px; }
+        .summary-tile { background:#fff; border:1px solid #dde5ef; border-radius:8px; padding:18px 20px; min-height:116px; }
+        .summary-label { color:#667085; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+        .summary-value { margin-top:10px; font-size:28px; font-weight:600; color:#111827; line-height:1.1; }
+        .summary-text { margin-top:8px; color:#667085; font-size:13px; line-height:1.6; word-break:break-all; }
+        .content-grid { display:grid; grid-template-columns:minmax(0, 1.8fr) minmax(320px, .9fr); gap:20px; align-items:start; }
+        .section-title { margin:0; font-size:20px; font-weight:600; color:#111827; }
+        .section-subtitle { margin-top:6px; color:#667085; font-size:13px; }
+        .toolbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px; }
+        .toolbar-meta { color:#667085; font-size:12px; white-space:nowrap; }
+        .template-list { display:flex; flex-direction:column; gap:14px; }
+        .template-item { background:#fff; border:1px solid #dde5ef; border-radius:8px; padding:18px 20px; }
+        .template-top { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+        .template-heading { margin:0; font-size:18px; font-weight:600; color:#111827; }
+        .template-key { margin-top:4px; color:#667085; font-size:12px; }
+        .template-description { margin-top:12px; color:#4b5563; font-size:13px; line-height:1.7; }
+        .script-preview { margin-top:14px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px; font-size:12px; line-height:1.6; color:#111827; white-space:pre-wrap; word-break:break-word; max-height:160px; overflow:auto; }
+        .status-pill { display:inline-block; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; border:1px solid transparent; }
+        .status-success { color:#0f766e; background:#ccfbf1; border-color:#99f6e4; }
+        .status-warning { color:#b45309; background:#fef3c7; border-color:#fde68a; }
+        .status-default { color:#475467; background:#f2f4f7; border-color:#d0d5dd; }
+        .template-meta-grid { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:14px; margin-top:16px; padding-top:16px; border-top:1px solid #eef2f7; }
+        .meta-label { color:#667085; font-size:12px; }
+        .meta-value { margin-top:4px; color:#111827; font-size:13px; line-height:1.5; word-break:break-all; }
+        .template-actions { margin-top:16px; text-align:right; }
+        .empty-state { background:#fff; border:1px dashed #cbd5e1; border-radius:8px; padding:32px 20px; text-align:center; color:#667085; }
+        .notes-panel { background:#fff; border:1px solid #dde5ef; border-radius:8px; padding:20px; }
+        .notes-list { margin:16px 0 0; padding:0; list-style:none; }
+        .notes-list li { padding:12px 0; border-top:1px solid #eef2f7; }
+        .notes-list li:first-child { padding-top:0; border-top:0; }
+        .note-title { font-size:13px; font-weight:600; color:#111827; }
+        .note-text { margin-top:4px; color:#667085; font-size:13px; line-height:1.6; }
+        .modal .form-group { margin-bottom:14px; }
+        @media (max-width: 991px) {
+            .content-grid { grid-template-columns:1fr; }
+            .summary-grid { grid-template-columns:1fr; }
+            .template-meta-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 767px) {
+            .coder-app { padding:16px; }
+            .page-header, .toolbar, .template-top { display:block; }
+            .page-header .btn, .toolbar .form-control { margin-top:12px; }
+            .template-meta-grid { grid-template-columns:1fr; }
+            .template-actions { text-align:left; }
+        }
+    </style>
+</head>
+<body>
+<div class="coder-app">
+    <div class="page-shell">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">工作区模板</h1>
+                <div class="page-subtitle">模板负责定义 Kubernetes 中的工作区镜像、运行时类型和启动后初始化脚本。当前同时支持 Webtop 和 Coder Server。</div>
+            </div>
+            <div>
+                <a href="#" class="btn btn-primary" id="btn-new-template"><i class="fa fa-plus"></i> 新建模板</a>
+            </div>
+        </div>
+
+        <div class="summary-grid">
+            <div class="summary-tile">
+                <div class="summary-label">模板数量</div>
+                <div class="summary-value" id="template-count">{{.templateCount}}</div>
+                <div class="summary-text">模板可区分 Webtop 桌面和 Coder Server 开发环境。</div>
+            </div>
+            <div class="summary-tile">
+                <div class="summary-label">可用版本</div>
+                <div class="summary-value" id="active-count">{{.activeCount}}</div>
+                <div class="summary-text">状态为 Active 的模板可直接用于工作区创建。</div>
+            </div>
+            <div class="summary-tile">
+                <div class="summary-label">主镜像仓库</div>
+                <div class="summary-value" style="font-size:18px;" id="primary-image-repo">{{.primaryImageRepo}}</div>
+                <div class="summary-text">镜像仓库按模板配置，不再从全局部署设置读取。</div>
+            </div>
+        </div>
+
+        <div class="content-grid">
+            <div>
+                <div class="toolbar">
+                    <div>
+                        <h2 class="section-title">模板版本列表</h2>
+                        <div class="section-subtitle">每个模板版本对应一个可部署的桌面或开发环境规格。</div>
+                    </div>
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <input type="text" class="form-control" id="template-filter" placeholder="筛选版本、镜像仓库或维护者" style="width:280px; max-width:100%;">
+                        <div class="toolbar-meta" id="template-toolbar-meta">共 {{.templateCount}} 个模板版本</div>
+                    </div>
+                </div>
+                <div class="template-list" id="template-list-body">
+                    {{range .templates}}
+                    <div class="template-item" data-search="{{.name}} {{.displayName}} {{.appType}} {{.description}} {{.owner}} {{.status}} {{.imageRepo}} {{.version}} {{.initScript}} {{.cpu}} {{.memory}} {{.disk}}">
+                        <div class="template-top">
+                            <div>
+                                <h3 class="template-heading">{{.displayName}}</h3>
+                                <div class="template-key">模板标识 {{.name}}</div>
+                            </div>
+                            <span class="status-pill status-{{.statusClass}}">{{.status}}</span>
+                        </div>
+                        <div class="template-description">{{.description}}</div>
+                        <div class="script-preview">{{.initScript}}</div>
+                        <div class="template-meta-grid">
+                            <div>
+                                <div class="meta-label">镜像仓库</div>
+                                <div class="meta-value">{{.imageRepo}}</div>
+                            </div>
+                            <div>
+                                <div class="meta-label">运行时</div>
+                                <div class="meta-value">{{.appType}}</div>
+                            </div>
+                            <div>
+                                <div class="meta-label">版本</div>
+                                <div class="meta-value">{{.version}}</div>
+                            </div>
+                            <div>
+                                <div class="meta-label">工作区数量</div>
+                                <div class="meta-value">{{.workspaces}}</div>
+                            </div>
+                            <div>
+                                <div class="meta-label">CPU</div>
+                                <div class="meta-value">{{.cpu}}</div>
+                            </div>
+                            <div>
+                                <div class="meta-label">内存</div>
+                                <div class="meta-value">{{.memory}}</div>
+                            </div>
+                            <div>
+                                <div class="meta-label">磁盘</div>
+                                <div class="meta-value">{{.disk}}</div>
+                            </div>
+                            <div>
+                                <div class="meta-label">维护者</div>
+                                <div class="meta-value">{{.owner}}</div>
+                            </div>
+                        </div>
+                        <div class="template-actions">
+                            <a href="#" class="btn btn-default btn-sm btn-edit-template"
+                               data-name="{{.name}}"
+                               data-display-name="{{.displayName}}"
+                               data-app-type="{{.appType}}"
+                               data-description="{{.description}}"
+                               data-image-repo="{{.imageRepo}}"
+                               data-init-script="{{.initScript}}"
+                               data-version="{{.version}}"
+                               data-cpu="{{.cpu}}"
+                               data-memory="{{.memory}}"
+                               data-disk="{{.disk}}"
+                               data-workspaces="{{.workspaces}}"
+                               data-updated-at="{{.updatedAt}}"
+                               data-owner="{{.owner}}"
+                               data-status="{{.status}}"
+                               data-status-class="{{.statusClass}}">编辑</a>
+                            <a href="#" class="btn btn-danger btn-sm btn-remove-template" data-name="{{.name}}">删除</a>
+                        </div>
+                    </div>
+                    {{end}}
+                </div>
+                <div class="empty-state" id="template-empty" style="display:none;">没有匹配的 Webtop 模板版本。</div>
+            </div>
+
+            <div class="notes-panel">
+                <h2 class="section-title">部署规则</h2>
+                <div class="section-subtitle">模板页只保留工作区部署真正需要的配置。</div>
+                <ul class="notes-list">
+                    <li>
+                        <div class="note-title">统一命名空间</div>
+                        <div class="note-text">工作区继续复用当前系统所在命名空间，不在模板中单独选择 namespace。</div>
+                    </li>
+                    <li>
+                        <div class="note-title">镜像与版本</div>
+                        <div class="note-text">镜像仓库、运行时类型和版本标签由模板决定，适合维护不同 Webtop 发行版或 VS Code 基线。</div>
+                    </li>
+                    <li>
+                        <div class="note-title">启动后配置</div>
+                        <div class="note-text">模板描述用于记录默认软件、桌面初始化和启动脚本约定，工作区创建后按模板执行。</div>
+                    </li>
+                    <li>
+                        <div class="note-title">资源对象</div>
+                        <div class="note-text">当前只生成 Deployment、Service 和 ConfigMap，不创建 ingress。</div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="template-modal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="template-form">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
+                    <h4 class="modal-title" id="template-modal-title">新建模板</h4>
+                </div>
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label>模板标识</label>
+                                <input type="text" class="form-control" name="name" id="template-name" required>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label>显示名称</label>
+                                <input type="text" class="form-control" name="displayName" id="template-display-name" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label>运行时类型</label>
+                                <select class="form-control" name="appType" id="template-app-type">
+                                    <option value="webtop">Webtop</option>
+                                    <option value="code-server">code-server</option>
+                                    <option value="nebula-code-server">nebula-code-server</option>
+                                    <option value="papermerge">papermerge</option>
+                                    <option value="joplin">joplin</option>
+                                    <option value="changedetection.io">changedetection.io</option>
+                                    <option value="calibre-web">calibre-web</option>
+                                    <option value="mstream">mstream</option>
+                                    <option value="ubooquity">ubooquity</option>
+                                    <option value="nextcloud">nextcloud</option>
+                                    <option value="libreoffice">libreoffice</option>
+                                    <option value="bookstack">bookstack</option>
+                                    <option value="piper">piper</option>
+                                    <option value="faster-whisper">faster-whisper</option>
+                                    <option value="weixin">weixin</option>
+                                    <option value="grav">grav</option>
+                                    <option value="pairdrop">pairdrop</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label>版本</label>
+                                <select class="form-control" name="version" id="template-version">
+                                    <option value="ubuntu-kde-34303aca-ls95">ubuntu-kde-34303aca-ls95</option>
+                                    <option value="debian-i3-af1a7a4b-ls95">debian-i3-af1a7a4b-ls95</option>
+                                    <option value="arch-i3-2025-04-25-ls95">arch-i3-2025-04-25-ls95</option>
+                                    <option value="debian-kde-9012ccf5-ls95">debian-kde-9012ccf5-ls95</option>
+                                    <option value="debian-openbox-2721e2f2-ls95">debian-openbox-2721e2f2-ls95</option>
+                                    <option value="debian-icewm-beff420a-ls95">debian-icewm-beff420a-ls95</option>
+                                    <option value="debian-xfce-68407472-ls95">debian-xfce-68407472-ls95</option>
+                                    <option value="arch-mate-2023-10-06-ls95">arch-mate-2023-10-06-ls95</option>
+                                    <option value="arch-kde-2023-08-18-ls95">arch-kde-2023-08-18-ls95</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label>镜像仓库</label>
+                                <input type="text" class="form-control" name="imageRepo" id="template-image-repo" list="template-image-repo-options" placeholder="lscr.io/linuxserver/webtop">
+                                <datalist id="template-image-repo-options">
+                                    <option value="nebula-code-server"></option>
+                                    <option value="nebula-code-server:4.115.0-ls332"></option>
+                                    <option value="lscr.io/linuxserver/webtop"></option>
+                                    <option value="ghcr.io/linuxserver/webtop"></option>
+                                    <option value="lscr.io/linuxserver/papermerge"></option>
+                                    <option value="lscr.io/linuxserver/joplin"></option>
+                                    <option value="lscr.io/linuxserver/changedetection.io"></option>
+                                    <option value="lscr.io/linuxserver/calibre-web"></option>
+                                    <option value="lscr.io/linuxserver/mstream"></option>
+                                    <option value="lscr.io/linuxserver/ubooquity"></option>
+                                    <option value="lscr.io/linuxserver/nextcloud"></option>
+                                    <option value="lscr.io/linuxserver/libreoffice"></option>
+                                    <option value="lscr.io/linuxserver/bookstack"></option>
+                                    <option value="lscr.io/linuxserver/piper"></option>
+                                    <option value="lscr.io/linuxserver/faster-whisper"></option>
+                                    <option value="lscr.io/linuxserver/weixin"></option>
+                                    <option value="lscr.io/linuxserver/grav"></option>
+                                    <option value="lscr.io/linuxserver/pairdrop"></option>
+                                </datalist>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>模板说明</label>
+                        <textarea class="form-control" rows="4" name="description" id="template-description" placeholder="记录此版本默认安装的软件、桌面初始化脚本和启动后动作。"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-4">
+                            <div class="form-group">
+                                <label>CPU</label>
+                                <select class="form-control" name="cpu" id="template-cpu">
+                                    <option value="1">1</option>
+                                    <option value="2">2</option>
+                                    <option value="4">4</option>
+                                    <option value="8">8</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="form-group">
+                                <label>内存</label>
+                                <select class="form-control" name="memory" id="template-memory">
+                                    <option value="2Gi">2Gi</option>
+                                    <option value="4Gi">4Gi</option>
+                                    <option value="8Gi">8Gi</option>
+                                    <option value="16Gi">16Gi</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="form-group">
+                                <label>磁盘</label>
+                                <select class="form-control" name="disk" id="template-disk">
+                                    <option value="10Gi">10Gi</option>
+                                    <option value="20Gi">20Gi</option>
+                                    <option value="30Gi">30Gi</option>
+                                    <option value="50Gi">50Gi</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>初始化脚本</label>
+                        <textarea class="form-control" rows="10" name="initScript" id="template-init-script" placeholder="#!/bin/sh&#10;set -e&#10;apt-get update&#10;apt-get install -y firefox-esr code"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-white" data-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="{{ossUrl}}/resource/js/jquery.min.js"></script>
+<script src="{{ossUrl}}/resource/js/bootstrap.min.js"></script>
+<script src="{{ossUrl}}/resource/yunfan/coder-templates.js?v=20260512-nebula-code-server"></script>
+<script>
+    $(function () {
+        initCoderTemplates();
+    });
+</script>
+</body>
+</html>

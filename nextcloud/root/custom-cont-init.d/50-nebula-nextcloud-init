@@ -1,0 +1,88 @@
+#!/usr/bin/with-contenv sh
+set -eu
+
+log() {
+  printf '%s\n' "$*"
+}
+
+trim() {
+  printf '%s' "$1" | awk '{$1=$1; print}'
+}
+
+set_system_value() {
+  key="$1"
+  value="${2:-}"
+  if [ -z "$value" ]; then
+    return 0
+  fi
+  occ config:system:set "$key" --value="$value"
+}
+
+set_system_list() {
+  key="$1"
+  raw="${2:-}"
+  if [ -z "$raw" ]; then
+    return 0
+  fi
+
+  old_ifs="$IFS"
+  IFS=','
+  set -- $raw
+  IFS="$old_ifs"
+
+  index=0
+  for item in "$@"; do
+    item="$(trim "$item")"
+    if [ -z "$item" ]; then
+      continue
+    fi
+    occ config:system:set "$key" "$index" --value="$item"
+    index=$((index + 1))
+  done
+}
+
+if ! command -v occ >/dev/null 2>&1; then
+  log "nebula nextcloud init skipped: occ not found"
+  exit 0
+fi
+
+cd /app/www/public || exit 0
+
+data_dir="${NEBULA_NEXTCLOUD_DATA_DIR:-/data}"
+admin_user="${NEBULA_NEXTCLOUD_ADMIN_USER:-admin}"
+admin_pass="$(trim "${NEBULA_NEXTCLOUD_ADMIN_PASSWORD:-}")"
+db_name="${NEBULA_NEXTCLOUD_DB_NAME:-nextcloud}"
+webroot="$(trim "${NEBULA_NEXTCLOUD_WEBROOT:-}")"
+overwritehost="$(trim "${NEBULA_NEXTCLOUD_OVERWRITEHOST:-}")"
+overwriteprotocol="$(trim "${NEBULA_NEXTCLOUD_OVERWRITEPROTOCOL:-}")"
+overwrite_cli_url="$(trim "${NEBULA_NEXTCLOUD_OVERWRITECLIURL:-}")"
+trusted_domains="$(trim "${NEBULA_NEXTCLOUD_TRUSTED_DOMAINS:-localhost,127.0.0.1,::1}")"
+trusted_proxies="$(trim "${NEBULA_NEXTCLOUD_TRUSTED_PROXIES:-127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,::1}")"
+
+mkdir -p "$data_dir"
+chown -R abc:abc "$data_dir" || true
+
+if ! occ status --output=json 2>/dev/null | grep -q '"installed":true'; then
+  if [ -z "$admin_pass" ] || [ "$admin_pass" = "__REPLACE_WITH_NEXTCLOUD_ADMIN_PASSWORD__" ]; then
+    log "nebula nextcloud init: NEBULA_NEXTCLOUD_ADMIN_PASSWORD must be set before first-time install"
+    exit 1
+  fi
+
+  log "nebula nextcloud init: running command-line install"
+  occ maintenance:install \
+    --database sqlite \
+    --database-name "$db_name" \
+    --admin-user "$admin_user" \
+    --admin-pass "$admin_pass" \
+    --data-dir "$data_dir"
+fi
+
+set_system_list trusted_domains "$trusted_domains"
+set_system_list trusted_proxies "$trusted_proxies"
+set_system_value overwritewebroot "$webroot"
+set_system_value htaccess.RewriteBase "$webroot"
+set_system_value overwritehost "$overwritehost"
+set_system_value overwriteprotocol "$overwriteprotocol"
+set_system_value overwrite.cli.url "$overwrite_cli_url"
+
+occ maintenance:update:htaccess || true

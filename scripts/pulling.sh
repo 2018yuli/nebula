@@ -1,0 +1,17 @@
+docker pull lscr.io/linuxserver/webtop:ubuntu-kde-34303aca-ls95
+docker pull lscr.io/linuxserver/code-server:4.115.0-ls332
+docker pull lscr.io/linuxserver/papermerge:v2.1.5-ls61
+docker pull lscr.io/linuxserver/joplin:v3.5.13-ls43
+docker pull lscr.io/linuxserver/radarr:6.1.1.10360-ls299
+docker pull lscr.io/linuxserver/changedetection.io:0.54.9-ls283
+docker pull lscr.io/linuxserver/calibre-web:0.6.26-ls378
+docker pull lscr.io/linuxserver/mstream:v6.2.0-ls227
+docker pull lscr.io/linuxserver/ubooquity:3.1.0-ls84
+docker pull lscr.io/linuxserver/nextcloud:33.0.2-ls425
+docker pull lscr.io/linuxserver/libreoffice:25.8.1.1-r5-ls188
+docker pull lscr.io/linuxserver/bookstack:v26.03.3-ls256
+docker pull lscr.io/linuxserver/piper:2.2.2-ls105
+docker pull lscr.io/linuxserver/faster-whisper:gpu-v3.1.0-ls36
+docker pull lscr.io/linuxserver/weixin:962ea5cb-ls21
+docker pull lscr.io/linuxserver/grav:1.7.49.5-ls243
+docker pull lscr.io/linuxserver/pairdrop:v1.11.2-ls135

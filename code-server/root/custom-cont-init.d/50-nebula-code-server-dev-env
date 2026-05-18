@@ -1,0 +1,260 @@
+#!/usr/bin/with-contenv bash
+set -e
+
+USER_HOME="/config"
+WORKSPACE_DIR="/config/workspace"
+GIT_USER_NAME="${NEBULA_GIT_USER_NAME:-your_name}"
+GIT_USER_EMAIL="${NEBULA_GIT_USER_EMAIL:-your_email@example.com}"
+SSH_KEY_PATH="${USER_HOME}/.ssh/id_ed25519"
+CODEX_CONFIG_DIR="${USER_HOME}/.codex"
+CODEX_CONFIG_PATH="${CODEX_CONFIG_DIR}/config.toml"
+CODEX_AUTH_PATH="${CODEX_CONFIG_DIR}/auth.json"
+CHATGPT_VSIX_PATH="${NEBULA_CHATGPT_VSIX_PATH:-/opt/nebula/extensions/openai.chatgpt.vsix}"
+CHATGPT_EXTENSION_ID="openai.chatgpt"
+CHATGPT_EXTENSION_DIR="${USER_HOME}/extensions/openai.chatgpt-0.4.78"
+
+log() {
+  printf '%s\n' "$*"
+}
+
+run_as_abc() {
+  if command -v s6-setuidgid >/dev/null 2>&1; then
+    HOME="$USER_HOME" s6-setuidgid abc "$@"
+  else
+    HOME="$USER_HOME" "$@"
+  fi
+}
+
+append_once() {
+  marker="$1"
+  content="$2"
+  target="${USER_HOME}/.bashrc"
+  touch "$target"
+  chown abc:abc "$target" || true
+  if ! grep -q "$marker" "$target"; then
+    printf '\n%s\n' "$content" >> "$target"
+    chown abc:abc "$target" || true
+  fi
+}
+
+install_vsix_fallback() {
+  if [ -d "${CHATGPT_EXTENSION_DIR}" ] && [ -f "${CHATGPT_EXTENSION_DIR}/package.json" ]; then
+    log "Extension directory already exists: ${CHATGPT_EXTENSION_DIR}"
+    return 0
+  fi
+  log "Falling back to direct VSIX extraction: ${CHATGPT_EXTENSION_DIR}"
+  rm -rf "${CHATGPT_EXTENSION_DIR}"
+  mkdir -p "${CHATGPT_EXTENSION_DIR}"
+  python3 - "$CHATGPT_VSIX_PATH" "$CHATGPT_EXTENSION_DIR" <<'PY'
+import os
+import sys
+import zipfile
+
+vsix_path, target_dir = sys.argv[1], sys.argv[2]
+with zipfile.ZipFile(vsix_path) as archive:
+    for info in archive.infolist():
+        name = info.filename
+        if not name.startswith("extension/") or name == "extension/":
+            continue
+        relative = name[len("extension/"):]
+        if not relative:
+            continue
+        destination = os.path.abspath(os.path.join(target_dir, relative))
+        root = os.path.abspath(target_dir)
+        if destination != root and not destination.startswith(root + os.sep):
+            raise RuntimeError(f"Refusing unsafe VSIX path: {name}")
+        if name.endswith("/"):
+            os.makedirs(destination, exist_ok=True)
+            continue
+        os.makedirs(os.path.dirname(destination), exist_ok=True)
+        with archive.open(info) as source, open(destination, "wb") as output:
+            output.write(source.read())
+PY
+  chown -R abc:abc "${CHATGPT_EXTENSION_DIR}" || true
+}
+
+log "========== Configure Git global user =========="
+run_as_abc git config --global user.name "$GIT_USER_NAME"
+run_as_abc git config --global user.email "$GIT_USER_EMAIL"
+run_as_abc git config --global --list || true
+
+log "========== Generate SSH key =========="
+mkdir -p "${USER_HOME}/.ssh" "$WORKSPACE_DIR"
+chown -R abc:abc "${USER_HOME}/.ssh" "$WORKSPACE_DIR" || true
+chmod 700 "${USER_HOME}/.ssh"
+
+if [ -f "$SSH_KEY_PATH" ]; then
+  log "SSH key already exists: $SSH_KEY_PATH"
+else
+  run_as_abc ssh-keygen -t ed25519 -C "$GIT_USER_EMAIL" -f "$SSH_KEY_PATH" -N ""
+fi
+
+cp "${SSH_KEY_PATH}.pub" "${WORKSPACE_DIR}/id_ed25519.pub"
+chown abc:abc "${WORKSPACE_DIR}/id_ed25519.pub" || true
+chmod 644 "${WORKSPACE_DIR}/id_ed25519.pub"
+log "Public key copied to: ${WORKSPACE_DIR}/id_ed25519.pub"
+
+log "========== Configure pip mirror =========="
+mkdir -p "${USER_HOME}/.pip"
+cat > "${USER_HOME}/.pip/pip.conf" <<'EOF'
+[global]
+index-url = https://pypi.tuna.tsinghua.edu.cn/simple
+trusted-host = pypi.tuna.tsinghua.edu.cn
+timeout = 120
+EOF
+chown -R abc:abc "${USER_HOME}/.pip" || true
+python3 --version || true
+pip3 --version || true
+
+log "========== Configure JAVA_HOME =========="
+if command -v javac >/dev/null 2>&1; then
+  JAVA_HOME_PATH="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"
+  append_once "JAVA_HOME" "# Java
+export JAVA_HOME=${JAVA_HOME_PATH}
+export PATH=\$JAVA_HOME/bin:\$PATH"
+  export JAVA_HOME="$JAVA_HOME_PATH"
+  export PATH="$JAVA_HOME/bin:$PATH"
+fi
+java -version || true
+javac -version || true
+
+log "========== Configure Maven =========="
+append_once "MAVEN_HOME" "# Maven
+export MAVEN_HOME=/opt/maven
+export PATH=\$MAVEN_HOME/bin:\$PATH"
+mvn -version || true
+
+log "========== Configure npm mirror =========="
+run_as_abc npm config set registry https://registry.npmmirror.com || true
+node -v || true
+npm -v || true
+codex --version || true
+run_as_abc npm config get registry || true
+
+log "========== Install bundled VS Code extensions =========="
+mkdir -p "${USER_HOME}/extensions"
+chown -R abc:abc "${USER_HOME}/extensions" || true
+if [ -f "$CHATGPT_VSIX_PATH" ]; then
+  if run_as_abc code-server --extensions-dir "${USER_HOME}/extensions" --list-extensions 2>/dev/null | grep -qx "$CHATGPT_EXTENSION_ID"; then
+    log "Extension already installed: $CHATGPT_EXTENSION_ID"
+  else
+    if run_as_abc code-server --extensions-dir "${USER_HOME}/extensions" --install-extension "$CHATGPT_VSIX_PATH" --force; then
+      log "Extension installed with code-server: $CHATGPT_EXTENSION_ID"
+    else
+      log "code-server extension install failed for $CHATGPT_EXTENSION_ID"
+      install_vsix_fallback
+    fi
+  fi
+  if run_as_abc code-server --extensions-dir "${USER_HOME}/extensions" --list-extensions 2>/dev/null | grep -qx "$CHATGPT_EXTENSION_ID"; then
+    log "Extension available: $CHATGPT_EXTENSION_ID"
+  elif [ -f "${CHATGPT_EXTENSION_DIR}/package.json" ]; then
+    log "Extension extracted: ${CHATGPT_EXTENSION_DIR}"
+  else
+    log "Extension install could not be verified: $CHATGPT_EXTENSION_ID"
+  fi
+else
+  log "Bundled extension not found: $CHATGPT_VSIX_PATH"
+fi
+
+log "========== Configure Codex CLI =========="
+mkdir -p "$CODEX_CONFIG_DIR"
+if [ ! -f "$CODEX_CONFIG_PATH" ] || [ "${NEBULA_CODEX_OVERWRITE_CONFIG:-false}" = "true" ]; then
+  cat > "$CODEX_CONFIG_PATH" <<EOF
+disable_response_storage = ${NEBULA_CODEX_DISABLE_RESPONSE_STORAGE:-true}
+model = "${NEBULA_CODEX_MODEL:-gpt-5.2}"
+model_provider = "${NEBULA_CODEX_MODEL_PROVIDER:-packycode}"
+model_reasoning_effort = "${NEBULA_CODEX_REASONING_EFFORT:-xhigh}"
+model_verbosity = "${NEBULA_CODEX_VERBOSITY:-high}"
+
+[features]
+web_search_request = ${NEBULA_CODEX_WEB_SEARCH_REQUEST:-true}
+
+[model_providers.${NEBULA_CODEX_MODEL_PROVIDER:-packycode}]
+base_url = "${NEBULA_CODEX_BASE_URL:-https://www.packyapi.com/v1}"
+name = "${NEBULA_CODEX_MODEL_PROVIDER_NAME:-packycode}"
+requires_openai_auth = true
+wire_api = "${NEBULA_CODEX_WIRE_API:-responses}"
+EOF
+fi
+CODEX_API_KEY="${NEBULA_CODEX_API_KEY:-${OPENAI_API_KEY:-}}"
+if [ "$CODEX_API_KEY" = "__REPLACE_WITH_YOUR_LLM_API_KEY__" ]; then
+  CODEX_API_KEY=""
+fi
+python3 - "$CODEX_AUTH_PATH" "$CODEX_API_KEY" <<'PY'
+import json
+import sys
+
+path, api_key = sys.argv[1], sys.argv[2]
+with open(path, "w", encoding="utf-8") as auth_file:
+    json.dump({
+        "auth_mode": "apikey",
+        "OPENAI_API_KEY": api_key,
+    }, auth_file, indent=2)
+    auth_file.write("\n")
+PY
+chown -R abc:abc "$CODEX_CONFIG_DIR" || true
+chmod 700 "$CODEX_CONFIG_DIR" || true
+chmod 600 "$CODEX_CONFIG_PATH" || true
+if [ -f "$CODEX_AUTH_PATH" ]; then
+  chmod 600 "$CODEX_AUTH_PATH" || true
+fi
+append_once "OPENAI_API_KEY" "# Codex
+if [ \"\${NEBULA_CODEX_API_KEY:-}\" = \"__REPLACE_WITH_YOUR_LLM_API_KEY__\" ]; then
+  export OPENAI_API_KEY=\"\${OPENAI_API_KEY:-}\"
+else
+  export OPENAI_API_KEY=\"\${NEBULA_CODEX_API_KEY:-\${OPENAI_API_KEY:-}}\"
+fi"
+
+log "========== Configure Go module mirror =========="
+run_as_abc go env -w GO111MODULE=on || true
+run_as_abc go env -w GOPROXY=https://goproxy.cn,direct || true
+append_once "GOPATH" "# Go
+export GOPATH=\$HOME/go
+export PATH=\$PATH:\$GOPATH/bin"
+go version || true
+run_as_abc go env GO111MODULE || true
+run_as_abc go env GOPROXY || true
+
+log "========== Configure rustup mirror =========="
+append_once "RUSTUP_DIST_SERVER" "# Rustup mirror
+export RUSTUP_DIST_SERVER=https://rsproxy.cn
+export RUSTUP_UPDATE_ROOT=https://rsproxy.cn/rustup
+export PATH=\$HOME/.cargo/bin:\$PATH"
+
+export RUSTUP_DIST_SERVER=https://rsproxy.cn
+export RUSTUP_UPDATE_ROOT=https://rsproxy.cn/rustup
+
+log "========== Install rustup / Rust =========="
+if [ -x "${USER_HOME}/.cargo/bin/rustc" ] || command -v rustc >/dev/null 2>&1; then
+  log "Rust already installed, skipping rustup install"
+else
+  curl --proto '=https' --tlsv1.2 -sSf https://rsproxy.cn/rustup-init.sh | run_as_abc sh -s -- -y
+fi
+
+log "========== Configure cargo mirror =========="
+mkdir -p "${USER_HOME}/.cargo"
+cat > "${USER_HOME}/.cargo/config.toml" <<'EOF'
+[source.crates-io]
+replace-with = 'rsproxy-sparse'
+
+[source.rsproxy]
+registry = "https://rsproxy.cn/crates.io-index"
+
+[source.rsproxy-sparse]
+registry = "sparse+https://rsproxy.cn/index/"
+
+[registries.rsproxy]
+index = "https://rsproxy.cn/crates.io-index"
+
+[net]
+git-fetch-with-cli = true
+EOF
+chown -R abc:abc "${USER_HOME}/.cargo" || true
+
+run_as_abc bash -lc 'source "$HOME/.cargo/env" 2>/dev/null || true; rustc --version || true; cargo --version || true'
+
+log ""
+log "========== Development environment ready =========="
+log "Git user: $(run_as_abc git config --global user.name || true)"
+log "Git email: $(run_as_abc git config --global user.email || true)"
+log "SSH public key: ${WORKSPACE_DIR}/id_ed25519.pub"

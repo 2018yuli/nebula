@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Config
+clusters:
+- name: placeholder-cluster
+  cluster:
+    certificate-authority-data: REPLACE_WITH_BASE64_CA_CERT
+    server: https://REPLACE_WITH_KUBERNETES_API_SERVER:6443
+contexts:
+- name: placeholder-context
+  context:
+    cluster: placeholder-cluster
+    user: placeholder-user
+current-context: placeholder-context
+preferences: {}
+users:
+- name: placeholder-user
+  user:
+    client-certificate-data: REPLACE_WITH_BASE64_CLIENT_CERT
+    client-key-data: REPLACE_WITH_BASE64_CLIENT_KEY

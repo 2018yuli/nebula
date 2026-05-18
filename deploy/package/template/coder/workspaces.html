@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.title}}</title>
+    <link href="{{ossUrl}}/resource/css/bootstrap.min.css" rel="stylesheet"/>
+    <link href="{{ossUrl}}/resource/css/font-awesome.min.css" rel="stylesheet"/>
+    <link href="{{ossUrl}}/resource/css/main/animate.min.css" rel="stylesheet"/>
+    <link href="{{ossUrl}}/resource/css/main/style.min862f.css" rel="stylesheet"/>
+    <style>
+        body { background: #f3f6fb; color: #1f2937; }
+        .coder-app { padding: 24px; }
+        .coder-header { background: #ffffff; border: 1px solid #dde5ef; border-radius: 8px; padding: 20px 24px; margin-bottom: 18px; }
+        .coder-header h1 { margin: 0; font-size: 26px; font-weight: 600; }
+        .coder-subtitle { margin-top: 6px; color: #5f6b7a; font-size: 13px; }
+        .coder-actions { margin-top: 18px; }
+        .coder-actions .btn, .workspace-quicknav .btn { border-radius: 6px; }
+        .metric-card { background: #ffffff; border: 1px solid #dde5ef; border-radius: 8px; padding: 18px 20px; margin-bottom: 16px; min-height: 124px; }
+        .metric-title { color: #667085; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+        .metric-value { margin-top: 8px; font-size: 30px; font-weight: 600; color: #111827; }
+        .metric-foot { margin-top: 8px; color: #637083; font-size: 12px; }
+        .workspace-panel { margin-top: 8px; padding: 0; }
+        .workspace-panel .ibox-title { border-bottom: 1px solid #e6ebf2; padding: 18px 20px 12px; min-height: 56px; }
+        .workspace-panel .ibox-content { padding: 0; }
+        .workspace-toolbar { padding: 16px 20px; border-bottom: 1px solid #eef2f7; background: #fbfcfe; }
+        .workspace-table { margin-bottom: 0; }
+        .workspace-table > thead > tr > th { border-bottom: 1px solid #e6ebf2; color: #667085; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; padding: 14px 20px; }
+        .workspace-table > tbody > tr > td { padding: 18px 20px; vertical-align: middle; border-top: 1px solid #eef2f7; }
+        .workspace-name { font-size: 15px; font-weight: 600; color: #111827; margin-bottom: 4px; }
+        .workspace-meta, .workspace-desc { color: #667085; font-size: 12px; }
+        .workspace-desc { margin-top: 4px; line-height: 1.5; }
+        .workspace-badges .label { border-radius: 6px; padding: 4px 8px; font-size: 11px; }
+        .status-pill { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid transparent; }
+        .status-success { color: #0f766e; background: #ccfbf1; border-color: #99f6e4; }
+        .status-warning { color: #b45309; background: #fef3c7; border-color: #fde68a; }
+        .status-default { color: #475467; background: #f2f4f7; border-color: #e4e7ec; }
+        .workspace-quicknav { margin-top: 18px; }
+        .workspace-quicknav .btn { margin-right: 8px; margin-bottom: 8px; }
+        .modal .form-group { margin-bottom: 14px; }
+        .preview-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; margin-top:8px; }
+        .preview-item { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px; }
+        .preview-label { color:#667085; font-size:12px; }
+        .preview-value { margin-top:4px; color:#111827; font-size:13px; line-height:1.5; word-break:break-word; }
+    </style>
+</head>
+<body class="gray-bg">
+<div class="coder-app">
+        <div>
+            <div class="coder-header">
+                <div class="row">
+                    <div class="col-sm-8">
+                        <h1>Webtop 实例</h1>
+                        <div class="coder-subtitle">每个工作区对应一个 Webtop 实例，绑定一个 Kubernetes 模板版本，并在启动后执行默认配置。</div>
+                    </div>
+                    <div class="col-sm-4 text-right">
+                        <div class="coder-actions">
+                            <a href="#" class="btn btn-primary" id="btn-new-workspace"><i class="fa fa-plus"></i> 新建实例</a>
+                            <a href="/coder/workspaces" class="btn btn-white"><i class="fa fa-refresh"></i> 刷新</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="workspace-quicknav">
+                    <a href="#" class="btn btn-default btn-sm">全部</a>
+                    <a href="#" class="btn btn-default btn-sm">运行中</a>
+                    <a href="#" class="btn btn-default btn-sm">配置中</a>
+                    <a href="#" class="btn btn-default btn-sm">已停止</a>
+                    <a href="/coder/templates" class="btn btn-default btn-sm">模板版本</a>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-sm-3">
+                    <div class="metric-card">
+                        <div class="metric-title">实例总数</div>
+                        <div class="metric-value">{{.workspaceCount}}</div>
+                        <div class="metric-foot">{{.workspaceTemplates}} 个可用 Webtop 模板版本</div>
+                    </div>
+                </div>
+                <div class="col-sm-3">
+                    <div class="metric-card">
+                        <div class="metric-title">运行中</div>
+                        <div class="metric-value">{{.runningCount}}</div>
+                        <div class="metric-foot">{{.activeUsers}} 位活跃用户在线</div>
+                    </div>
+                </div>
+                <div class="col-sm-3">
+                    <div class="metric-card">
+                        <div class="metric-title">初始化中</div>
+                        <div class="metric-value">{{.startingCount}}</div>
+                        <div class="metric-foot">正在创建 Pod、Service 和启动后配置</div>
+                    </div>
+                </div>
+                <div class="col-sm-3">
+                    <div class="metric-card">
+                        <div class="metric-title">已停止</div>
+                        <div class="metric-value">{{.dormantCount}}</div>
+                        <div class="metric-foot">模板族 {{.latestDeployment}}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ibox workspace-panel metric-card">
+                <div class="ibox-title">
+                    <h5>Webtop 实例列表</h5>
+                </div>
+                <div class="workspace-toolbar">
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <input type="text" class="form-control" id="workspace-filter" placeholder="按实例、用户、命名空间或模板版本筛选">
+                        </div>
+                        <div class="col-sm-6 text-right">
+                            <a href="#" class="btn btn-white btn-sm"><i class="fa fa-sliders"></i> 筛选</a>
+                            <a href="#" class="btn btn-white btn-sm"><i class="fa fa-download"></i> 导出</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="ibox-content">
+                    <table class="table workspace-table">
+                        <thead>
+                        <tr>
+                            <th>实例</th>
+                            <th>状态</th>
+                            <th>用户</th>
+                            <th>模板版本</th>
+                            <th>资源配额</th>
+                            <th>最后访问</th>
+                            <th class="text-right">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="workspace-table-body">
+                        {{range .workspaces}}
+                        <tr data-search="{{.name}} {{.owner}} {{.template}} {{.status}} {{.description}} {{.namespace}}">
+                            <td>
+                                <div class="workspace-name">{{.name}}</div>
+                                <div class="workspace-meta">版本 {{.version}} · 命名空间 {{.namespace}}</div>
+                                <div class="workspace-desc">{{.description}}</div>
+                            </td>
+                            <td class="workspace-badges">
+                                <span class="status-pill status-{{.statusClass}}">{{.status}}</span>
+                                <div style="margin-top:8px;">
+                                    <span class="label label-{{.startupClass}}">{{.startupStatus}}</span>
+                                </div>
+                            </td>
+                            <td>{{.owner}}</td>
+                            <td>{{.template}}</td>
+                            <td>{{.resources}}</td>
+                            <td>{{.lastUsed}}</td>
+                            <td class="text-right">
+                                <a href="{{.url}}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-xs">详情</a>
+                                <a href="#" class="btn btn-default btn-xs btn-edit-workspace"
+                                   data-name="{{.name}}"
+                                   data-owner="{{.owner}}"
+                                   data-template="{{.template}}"
+                                   data-status="{{.status}}"
+                                   data-status-class="{{.statusClass}}"
+                                   data-last-used="{{.lastUsed}}"
+                                   data-version="{{.version}}"
+                                   data-resources="{{.resources}}"
+                                   data-agent="{{.accessURL}}"
+                                   data-description="{{.description}}"
+                                   data-build-status="{{.startupStatus}}"
+                                   data-build-class="{{.startupClass}}"
+                                   data-branch="{{.namespace}}"
+                                   data-cpu="{{.cpu}}"
+                                   data-memory="{{.memory}}"
+                                   data-uptime="{{.uptime}}">编辑</a>
+                                <a href="#" class="btn btn-danger btn-xs btn-remove-workspace" data-name="{{.name}}">删除</a>
+                            </td>
+                        </tr>
+                        {{end}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+</div>
+<div class="modal fade" id="workspace-modal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="workspace-form">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
+                    <h4 class="modal-title" id="workspace-modal-title">新建实例</h4>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>实例名称</label>
+                        <input type="text" class="form-control" name="name" id="workspace-name" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-12">
+                            <div class="form-group">
+                                <label>模板版本</label>
+                                <select class="form-control" name="template" id="workspace-template" required></select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>说明</label>
+                        <textarea class="form-control" rows="3" name="description" id="workspace-description" placeholder="可选。用于标记实例用途。"></textarea>
+                    </div>
+                    <div class="preview-grid">
+                        <div class="preview-item">
+                            <div class="preview-label">版本</div>
+                            <div class="preview-value" id="workspace-version-preview">-</div>
+                        </div>
+                        <div class="preview-item">
+                            <div class="preview-label">镜像仓库</div>
+                            <div class="preview-value" id="workspace-image-preview">-</div>
+                        </div>
+                        <div class="preview-item">
+                            <div class="preview-label">资源配额</div>
+                            <div class="preview-value" id="workspace-resources-preview">-</div>
+                        </div>
+                        <div class="preview-item">
+                            <div class="preview-label">命名空间</div>
+                            <div class="preview-value" id="workspace-namespace-preview">跟随当前部署配置</div>
+                        </div>
+                    </div>
+                    <input type="hidden" name="version" id="workspace-version">
+                    <input type="hidden" name="owner" id="workspace-owner">
+                    <input type="hidden" name="branch" id="workspace-branch">
+                    <input type="hidden" name="agent" id="workspace-agent">
+                    <input type="hidden" name="resources" id="workspace-resources">
+                    <input type="hidden" name="cpu" id="workspace-cpu">
+                    <input type="hidden" name="memory" id="workspace-memory">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-white" data-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script src="{{ossUrl}}/resource/js/jquery.min.js"></script>
+<script src="{{ossUrl}}/resource/js/bootstrap.min.js"></script>
+<script src="{{ossUrl}}/resource/yunfan/coder-workspaces.js"></script>
+<script>
+    $(function () {
+        initCoderWorkspaces();
+    });
+</script>
+</body>
+</html>

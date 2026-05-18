@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.title}}</title>
+    <link href="{{ossUrl}}/resource/css/bootstrap.min.css" rel="stylesheet"/>
+    <link href="{{ossUrl}}/resource/css/font-awesome.min.css" rel="stylesheet"/>
+    <link href="{{ossUrl}}/resource/css/main/animate.min.css" rel="stylesheet"/>
+    <link href="{{ossUrl}}/resource/css/main/style.min862f.css" rel="stylesheet"/>
+    <style>
+        body { background: #f3f6fb; color: #1f2937; }
+        .coder-app { padding: 24px; }
+        .coder-side { background: #0f172a; border-radius: 8px; min-height: calc(100vh - 48px); padding: 22px 0; }
+        .coder-brand { color: #fff; font-size: 20px; font-weight: 600; padding: 0 22px 18px; border-bottom: 1px solid rgba(255,255,255,.08); }
+        .coder-nav { list-style: none; margin: 18px 0 0; padding: 0; }
+        .coder-nav li a { display: block; color: #cbd5e1; padding: 12px 22px; font-size: 13px; }
+        .coder-nav li.active a, .coder-nav li a:hover { background: rgba(255,255,255,.08); color: #fff; text-decoration: none; }
+        .coder-main { padding-left: 8px; }
+        .panel-card { background:#fff; border:1px solid #dde5ef; border-radius:8px; padding:20px; margin-bottom:16px; }
+        .page-title { margin:0; font-size:28px; font-weight:600; }
+        .page-subtitle { margin-top:6px; color:#667085; font-size:13px; }
+        .metric-card { background:#fff; border:1px solid #dde5ef; border-radius:8px; padding:18px 20px; margin-bottom:16px; min-height:120px; }
+        .metric-title { color:#667085; font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+        .metric-value { margin-top:8px; font-size:30px; font-weight:600; color:#111827; }
+        .metric-foot { margin-top:8px; color:#667085; font-size:12px; }
+        .timeline-item { padding: 0 0 16px 18px; border-left: 2px solid #dbe4ef; position: relative; }
+        .timeline-item:before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #1f6feb; position: absolute; left: -6px; top: 3px; }
+        .timeline-time { color:#667085; font-size:12px; margin-bottom:4px; }
+        .timeline-title { font-weight:600; margin-bottom:4px; }
+        .quick-link { display:block; background:#fbfcfe; border:1px solid #e7edf5; border-radius:8px; padding:16px; margin-bottom:12px; color:#111827; }
+        .quick-link:hover { text-decoration:none; border-color:#cfd9e6; }
+        .quick-link small { display:block; color:#667085; margin-top:4px; }
+    </style>
+</head>
+<body>
+<div class="coder-app">
+    <div class="row">
+        <div class="col-sm-3">
+            <div class="coder-side">
+                <div class="coder-brand">Webtop</div>
+                <ul class="coder-nav">
+                    <li class="active"><a href="/coder/"><i class="fa fa-dashboard"></i> Portal</a></li>
+                    <li><a href="/coder/workspaces"><i class="fa fa-th-large"></i> Webtop Instances</a></li>
+                    <li><a href="/coder/templates"><i class="fa fa-clone"></i> Template Versions</a></li>
+                    <li><a href="/coder/users"><i class="fa fa-users"></i> Users</a></li>
+                    <li><a href="/coder/deployment"><i class="fa fa-sliders"></i> Kubernetes</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="col-sm-9 coder-main">
+            <div class="panel-card">
+                <div class="row">
+                    <div class="col-sm-8">
+                        <h1 class="page-title">Webtop Portal</h1>
+                        <div class="page-subtitle">统一管理 Webtop 实例、模板版本和 Kubernetes 启动配置。</div>
+                    </div>
+                    <div class="col-sm-4 text-right" style="padding-top: 10px; color:#667085; font-size:12px;">
+                        模板族 {{.deploymentVersion}} · Context {{.kubeContext}}
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-sm-3">
+                    <div class="metric-card">
+                        <div class="metric-title">Instances</div>
+                        <div class="metric-value">{{.workspaceCount}}</div>
+                        <div class="metric-foot">{{.runningCount}} running</div>
+                    </div>
+                </div>
+                <div class="col-sm-3">
+                    <div class="metric-card">
+                        <div class="metric-title">Template Versions</div>
+                        <div class="metric-value">{{.templateCount}}</div>
+                        <div class="metric-foot">Single Webtop family, multiple release tracks</div>
+                    </div>
+                </div>
+                <div class="col-sm-3">
+                    <div class="metric-card">
+                        <div class="metric-title">Users</div>
+                        <div class="metric-value">{{.userCount}}</div>
+                        <div class="metric-foot">{{.activeUsers}} active now</div>
+                    </div>
+                </div>
+                <div class="col-sm-3">
+                    <div class="metric-card">
+                        <div class="metric-title">Kubernetes</div>
+                        <div class="metric-value">Portal</div>
+                        <div class="metric-foot">Ingress and startup hooks managed here</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-sm-5">
+                    <div class="panel-card">
+                        <h4 style="margin-top:0; margin-bottom:16px;">Quick Access</h4>
+                        <a href="/coder/workspaces" class="quick-link">
+                            Webtop Instances
+                            <small>Open and inspect one Webtop instance per workspace.</small>
+                        </a>
+                        <a href="/coder/templates" class="quick-link">
+                            Template Versions
+                            <small>Manage image versions, default software, and startup profiles.</small>
+                        </a>
+                        <a href="/coder/users" class="quick-link">
+                            Users
+                            <small>Review access and account status.</small>
+                        </a>
+                        <a href="/coder/deployment" class="quick-link">
+                            Kubernetes
+                            <small>Inspect kubeconfig, ingress, and post-start bootstrap settings.</small>
+                        </a>
+                    </div>
+                </div>
+                <div class="col-sm-7">
+                    <div class="panel-card">
+                        <h4 style="margin-top:0; margin-bottom:16px;">Recent Activity</h4>
+                        {{range .recentEvents}}
+                        <div class="timeline-item">
+                            <div class="timeline-time">{{.time}}</div>
+                            <div class="timeline-title">{{.title}}</div>
+                            <div style="color:#667085; font-size:12px;">{{.detail}}</div>
+                        </div>
+                        {{end}}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="{{ossUrl}}/resource/js/jquery.min.js"></script>
+<script src="{{ossUrl}}/resource/js/bootstrap.min.js"></script>
+</body>
+</html>

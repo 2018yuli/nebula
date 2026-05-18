@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.title}}</title>
+    <link href="{{ossUrl}}/resource/css/bootstrap.min.css" rel="stylesheet"/>
+    <link href="{{ossUrl}}/resource/css/font-awesome.min.css" rel="stylesheet"/>
+    <link href="{{ossUrl}}/resource/css/main/animate.min.css" rel="stylesheet"/>
+    <link href="{{ossUrl}}/resource/css/main/style.min862f.css" rel="stylesheet"/>
+    <style>
+        body { background: #f3f6fb; color: #1f2937; }
+        .coder-app { padding: 24px; }
+        .panel-card { background:#fff; border:1px solid #dde5ef; border-radius:8px; padding:20px; margin-bottom:16px; }
+        .page-title { margin:0; font-size:28px; font-weight:600; }
+        .page-subtitle { margin-top:6px; color:#667085; font-size:13px; }
+        .status-pill { display:inline-block; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; border:1px solid transparent; }
+        .status-success { color:#0f766e; background:#ccfbf1; border-color:#99f6e4; }
+        .status-warning { color:#b45309; background:#fef3c7; border-color:#fde68a; }
+        .user-table > thead > tr > th { border-bottom:1px solid #e6ebf2; color:#667085; font-size:12px; text-transform:uppercase; letter-spacing:.04em; padding:14px 20px; }
+        .user-table > tbody > tr > td { padding:18px 20px; vertical-align:middle; border-top:1px solid #eef2f7; }
+        .user-name { font-size:15px; font-weight:600; color:#111827; margin-bottom:4px; }
+        .user-meta { color:#667085; font-size:12px; }
+    </style>
+</head>
+<body>
+<div class="coder-app">
+        <div>
+            <div class="panel-card">
+                <div class="row">
+                    <div class="col-sm-8">
+                        <h1 class="page-title">用户</h1>
+                        <div class="page-subtitle">Webtop 门户的用户管理页面。</div>
+                    </div>
+                    <div class="col-sm-4 text-right">
+                        <a href="/system/user/" class="btn btn-primary"><i class="fa fa-user-plus"></i> 新建用户</a>
+                        <a href="#" class="btn btn-white" id="btn-refresh-users"><i class="fa fa-refresh"></i> 刷新</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-card">
+                <div class="row" style="margin-bottom: 16px;">
+                    <div class="col-sm-6">
+                        <input type="text" class="form-control" id="user-filter" placeholder="筛选用户">
+                    </div>
+                    <div class="col-sm-6 text-right">
+                        <span style="color:#667085; font-size:12px;" id="user-count-text">{{.userCount}} 个用户 · {{.ownerCount}} 个所有者</span>
+                    </div>
+                </div>
+                <table class="table user-table">
+                    <thead>
+                    <tr>
+                        <th>用户</th>
+                        <th>角色</th>
+                        <th>状态</th>
+                        <th>工作区</th>
+                        <th>最后在线</th>
+                        <th class="text-right">操作</th>
+                    </tr>
+                    </thead>
+                    <tbody id="user-table-body">
+                    {{range .users}}
+                    <tr data-search="{{.username}} {{.name}} {{.email}} {{.role}} {{.status}} {{.lastSeen}}">
+                        <td>
+                            <div class="user-name">{{.name}}</div>
+                            <div class="user-meta">@{{.username}}</div>
+                            <div class="user-meta" style="margin-top:4px;">{{.email}}</div>
+                        </td>
+                        <td>{{.role}}</td>
+                        <td><span class="status-pill status-{{.statusClass}}">{{.status}}</span></td>
+                        <td>{{.workspaces}}</td>
+                        <td>{{.lastSeen}}</td>
+                        <td class="text-right">
+                            <a href="#" class="btn btn-default btn-xs btn-user-details"
+                               data-name="{{.name}}"
+                               data-username="{{.username}}"
+                               data-email="{{.email}}"
+                               data-role="{{.role}}"
+                               data-status="{{.status}}"
+                               data-workspaces="{{.workspaces}}"
+                               data-last-seen="{{.lastSeen}}">详情</a>
+                            <a href="#" class="btn btn-primary btn-xs btn-user-manage" data-username="{{.username}}">管理</a>
+                        </td>
+                    </tr>
+                    {{end}}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+</div>
+<script src="{{ossUrl}}/resource/js/jquery.min.js"></script>
+<script src="{{ossUrl}}/resource/js/bootstrap.min.js"></script>
+<script src="{{ossUrl}}/resource/yunfan/coder-users.js"></script>
+<script>
+    $(function () {
+        initCoderUsers();
+    });
+</script>
+</body>
+</html>

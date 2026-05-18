@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.title}}</title>
+    <link href="{{ossUrl}}/resource/css/bootstrap.min.css" rel="stylesheet"/>
+    <link href="{{ossUrl}}/resource/css/font-awesome.min.css" rel="stylesheet"/>
+    <link href="{{ossUrl}}/resource/css/main/animate.min.css" rel="stylesheet"/>
+    <link href="{{ossUrl}}/resource/css/main/style.min862f.css" rel="stylesheet"/>
+    <style>
+        body { background:#f3f6fb; color:#1f2937; }
+        .projects-app { padding:24px; }
+        .project-shell { max-width:1280px; margin:0 auto; }
+        .page-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin:0 0 18px; padding:0; border:0; }
+        .page-title { margin:0; font-size:28px; font-weight:600; line-height:1.2; }
+        .page-subtitle { margin-top:8px; color:#667085; font-size:13px; max-width:720px; }
+        .page-actions .btn { border-radius:6px; }
+        .toolbar { display:flex; align-items:center; justify-content:flex-end; gap:16px; margin-bottom:16px; }
+        .filter-box { width:300px; max-width:100%; }
+        .project-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:16px; }
+        .project-card { background:#fff; border:1px solid #dde5ef; border-radius:8px; padding:18px; min-height:248px; display:flex; flex-direction:column; }
+        .project-card-top { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+        .project-identity { display:flex; align-items:flex-start; gap:12px; min-width:0; }
+        .project-avatar { width:46px; height:46px; border-radius:8px; background:#e0f2fe; color:#0369a1; display:flex; align-items:center; justify-content:center; font-weight:700; flex:0 0 auto; overflow:hidden; }
+        .project-avatar img { width:100%; height:100%; object-fit:cover; display:block; }
+        .project-title { margin:0; font-size:16px; font-weight:600; color:#111827; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .project-title-link { color:#111827; text-decoration:none; }
+        .project-title-link:hover { color:#2563eb; text-decoration:none; }
+        .project-code { margin-top:4px; color:#667085; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .status-pill { display:inline-block; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; border:1px solid transparent; white-space:nowrap; }
+        .status-success { color:#0f766e; background:#ccfbf1; border-color:#99f6e4; }
+        .status-warning { color:#b45309; background:#fef3c7; border-color:#fde68a; }
+        .status-default { color:#475467; background:#f2f4f7; border-color:#d0d5dd; }
+        .project-remark { margin-top:14px; color:#4b5563; font-size:13px; line-height:1.6; min-height:42px; word-break:break-word; }
+        .progress-wrap { margin-top:14px; }
+        .progress { height:8px; margin:6px 0 0; background:#edf2f7; box-shadow:none; }
+        .progress-bar { background:#2563eb; box-shadow:none; }
+        .project-repo { margin-top:10px; color:#475467; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .project-key { margin-top:10px; }
+        .project-key textarea { height:58px; resize:vertical; font-family:monospace; font-size:11px; }
+        .project-meta { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px 14px; margin-top:16px; padding-top:14px; border-top:1px solid #eef2f7; }
+        .meta-label { color:#667085; font-size:12px; }
+        .meta-value { margin-top:4px; color:#111827; font-size:13px; min-height:19px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        .project-actions { margin-top:auto; padding-top:16px; text-align:right; }
+        .empty-state { background:#fff; border:1px dashed #cbd5e1; border-radius:8px; padding:34px 20px; text-align:center; color:#667085; }
+        .modal .form-group { margin-bottom:14px; }
+        .form-hint { color:#667085; font-size:12px; margin-top:5px; }
+        @media (max-width: 1199px) {
+            .project-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 767px) {
+            .projects-app { padding:16px; }
+            .page-header, .toolbar { display:block; }
+            .page-actions, .filter-box { margin-top:12px; width:100%; }
+            .project-grid { grid-template-columns:1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="projects-app">
+    <div class="project-shell">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">项目管理</h1>
+                <div class="page-subtitle">按项目编号、名称、负责人和可见范围维护项目基础信息；进入指定项目后维护任务树、排序和看板。</div>
+            </div>
+            <div class="page-actions">
+                <a href="#" class="btn btn-primary" id="btn-new-project"><i class="fa fa-plus"></i> 新建项目</a>
+                <a href="/coder/projects" class="btn btn-white"><i class="fa fa-refresh"></i> 刷新</a>
+            </div>
+        </div>
+
+        <div class="toolbar">
+            <input type="text" class="form-control filter-box" id="project-filter" placeholder="筛选编号、名称、负责人或说明">
+        </div>
+
+        <div class="project-grid" id="project-list-body">
+            {{range .projects}}
+            <div class="project-card" data-search="{{.projectNo}} {{.projectName}} {{.projectRemark}} {{.gitRepositoryUrl}} {{.leaderUsername}} {{.deptName}} {{.status}}">
+                <div class="project-card-top">
+                    <div class="project-identity">
+                        <div class="project-avatar">
+                            {{if .projectAvatar}}<img src="{{.projectAvatar}}" alt="">{{else}}{{.projectNo}}{{end}}
+                        </div>
+                        <div style="min-width:0;">
+                            <h3 class="project-title"><a class="project-title-link" href="/coder/tasks?projectId={{.id}}">{{.projectName}}</a></h3>
+                            <div class="project-code">{{.projectNo}}</div>
+                        </div>
+                    </div>
+                    <span class="status-pill status-{{.statusClass}}">{{.status}}</span>
+                </div>
+                <div class="project-remark">{{.projectRemark}}</div>
+                <div class="project-repo"><i class="fa fa-code-fork"></i> {{.gitRepositoryUrl}}</div>
+                <div class="project-key">
+                    <textarea class="form-control" readonly title="项目部署公钥">{{.sshPublicKey}}</textarea>
+                </div>
+                <div class="progress-wrap">
+                    <div class="meta-label">进度 {{.taskCompleteCount}}/{{.taskCount}}，逾期 {{.taskOverdueCount}}</div>
+                    <div class="progress">
+                        <div class="progress-bar" role="progressbar" style="width: {{.percentage}}%;"></div>
+                    </div>
+                </div>
+                <div class="project-meta">
+                    <div>
+                        <div class="meta-label">计划时间</div>
+                        <div class="meta-value">{{.projectStartDate}} / {{.projectEndDate}}</div>
+                    </div>
+                    <div>
+                        <div class="meta-label">负责人</div>
+                        <div class="meta-value">{{.leaderUsername}}</div>
+                    </div>
+                    <div>
+                        <div class="meta-label">部门</div>
+                        <div class="meta-value">{{.deptName}}</div>
+                    </div>
+                    <div>
+                        <div class="meta-label">可见范围</div>
+                        <div class="meta-value">{{if eq .isCommon 1}}公共{{else}}私有{{end}}</div>
+                    </div>
+                </div>
+                <div class="project-actions">
+                    <a href="/coder/tasks?projectId={{.id}}" class="btn btn-primary btn-sm">任务</a>
+                    <a href="#" class="btn btn-default btn-sm btn-edit-project"
+                       data-id="{{.id}}"
+                       data-project-no="{{.projectNo}}"
+                       data-project-name="{{.projectName}}"
+                       data-project-remark="{{.projectRemark}}"
+                       data-project-avatar="{{.projectAvatar}}"
+                       data-git-repository-url="{{.gitRepositoryUrl}}"
+                       data-project-start-date="{{.projectStartDate}}"
+                       data-project-end-date="{{.projectEndDate}}"
+                       data-is-common="{{.isCommon}}"
+                       data-status="{{.status}}"
+                       data-task-count="{{.taskCount}}"
+                       data-task-complete-count="{{.taskCompleteCount}}"
+                       data-task-overdue-count="{{.taskOverdueCount}}">编辑</a>
+                    <a href="#" class="btn btn-danger btn-sm btn-remove-project" data-id="{{.id}}" data-name="{{.projectName}}">删除</a>
+                </div>
+            </div>
+            {{end}}
+        </div>
+        <div class="empty-state" id="project-empty" style="display:none;">没有匹配的项目。</div>
+    </div>
+</div>
+
+<div class="modal fade" id="project-modal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="project-form">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-hidden="true">&times;</button>
+                    <h4 class="modal-title" id="project-modal-title">新建项目</h4>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="id" id="project-id">
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label>项目编号</label>
+                                <input type="text" class="form-control" name="projectNo" id="project-no" maxlength="32" required>
+                                <div class="form-hint">允许数字、字母和中划线，例如 TR-001。</div>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label>项目名称</label>
+                                <input type="text" class="form-control" name="projectName" id="project-name" maxlength="96" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label>计划开始</label>
+                                <input type="date" class="form-control" name="projectStartDate" id="project-start-date">
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label>计划结束</label>
+                                <input type="date" class="form-control" name="projectEndDate" id="project-end-date">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Git 仓库 URL</label>
+                        <input type="text" class="form-control" name="gitRepositoryUrl" id="project-git-repository-url" maxlength="512" required>
+                        <div class="form-hint">创建项目时会自动生成 SSH 公私钥；将项目卡片中的公钥配置到该仓库。</div>
+                    </div>
+                    <div class="form-group">
+                        <label>项目图标 URL</label>
+                        <input type="text" class="form-control" name="projectAvatar" id="project-avatar">
+                    </div>
+                    <div class="form-group">
+                        <label>项目简介</label>
+                        <textarea class="form-control" rows="3" name="projectRemark" id="project-remark"></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-4">
+                            <div class="form-group">
+                                <label>状态</label>
+                                <select class="form-control" name="status" id="project-status">
+                                    <option value="Active">Active</option>
+                                    <option value="Paused">Paused</option>
+                                    <option value="Closed">Closed</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="form-group">
+                                <label>可见范围</label>
+                                <select class="form-control" name="isCommon" id="project-is-common">
+                                    <option value="0">私有</option>
+                                    <option value="1">公共</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-sm-4">
+                            <div class="form-group">
+                                <label>任务总数</label>
+                                <input type="number" min="0" class="form-control" name="taskCount" id="project-task-count" value="0">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label>已完成任务</label>
+                                <input type="number" min="0" class="form-control" name="taskCompleteCount" id="project-task-complete-count" value="0">
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="form-group">
+                                <label>逾期任务</label>
+                                <input type="number" min="0" class="form-control" name="taskOverdueCount" id="project-task-overdue-count" value="0">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-white" data-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="{{ossUrl}}/resource/js/jquery.min.js"></script>
+<script src="{{ossUrl}}/resource/js/bootstrap.min.js"></script>
+<script src="{{ossUrl}}/resource/yunfan/coder-projects.js"></script>
+<script>
+    $(function () {
+        initCoderProjects();
+    });
+</script>
+</body>
+</html>

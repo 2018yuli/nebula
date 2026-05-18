@@ -1,0 +1,6 @@
+package/data/*
+!package/data/.gitkeep
+package/proxy/*.log
+package/proxy/*.pid
+*.log
+*.pid

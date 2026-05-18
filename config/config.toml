@@ -1,0 +1,79 @@
+# HTTP Server
+[status]
+    admin = true
+    api = true
+
+[server]
+	Address     = ":8199"
+	ServerRoot  = "public"
+	ServerAgent = "nebula"
+	LogPath     = "/tmp/log/nebula/server"
+
+[api]
+	Address     = ":8089"
+	ServerRoot  = "public"
+	ServerAgent = "nebula"
+	LogPath     = "/tmp/log/nebula/api"
+	#jwt配置
+	[api.jwt]
+	    #过期时间
+        timeout = 3600
+        #token分割符
+        refresh = 1800
+        #安全密钥。部署前请替换为自行生成的 base64 签名密钥，例如：openssl rand -base64 32
+        encryptKey = "__REPLACE_WITH_BASE64_JWT_SIGNING_KEY__"
+
+[login]
+    captcha = true
+
+# Logger.
+[logger]
+    Path        = "/tmp/log/nebula"
+    Level       = "all"
+    Stdout      = true
+
+# Template.
+[viewer]
+    Path        = "template"
+    DefaultFile = "index.html"
+    Delimiters  =  ["{{", "}}"]
+
+[static.cache]
+    maxAge = 2592000
+
+[taskAssignment]
+    deployment    = "nebula-code-server"
+    namespace     = "code"
+    workspaceRoot = "/config/workspace"
+    baseBranch    = "main"
+
+# Database.
+[database]
+    link  = "sqlite:data/nebulaDesk.db"
+    debug = true
+    # Database logger.
+    [database.logger]
+        Path   = "/tmp/log/nebula/sql"
+        Level  = "all"
+        Stdout = true
+
+# Gen
+[gen]
+    author        = "nebula"
+    moduleName    = "module"
+    packageName   = "nebula"
+    autoRemovePre = true
+    tablePrefix   = "t_,sys_"
+
+[compiler]
+    name     = "nebula"
+    version  = "1.0.0"
+    arch     = "i386,amd64"
+    system   = "linux,darwin"
+    output   = ""
+    path     = "./bin"
+    extra    = "-ldflags \"-s -w\""
+    # 自定义编译时内置变量
+    [compiler.VarMap]
+        author = "nebula"
+        email  = "nebula@163.org"

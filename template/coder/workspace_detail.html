@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{.title}}</title>
+    <link href="{{ossUrl}}/resource/css/bootstrap.min.css" rel="stylesheet"/>
+    <link href="{{ossUrl}}/resource/css/font-awesome.min.css" rel="stylesheet"/>
+    <link href="{{ossUrl}}/resource/css/main/animate.min.css" rel="stylesheet"/>
+    <link href="{{ossUrl}}/resource/css/main/style.min862f.css" rel="stylesheet"/>
+    <style>
+        body { background: #f3f6fb; color: #1f2937; }
+        .coder-app { padding: 24px; }
+        .panel-card { background: #fff; border: 1px solid #dde5ef; border-radius: 8px; padding: 20px; margin-bottom: 16px; }
+        .page-title { margin: 0; font-size: 28px; font-weight: 600; }
+        .page-subtitle { margin-top: 6px; color: #667085; font-size: 13px; }
+        .meta-line { margin-top: 8px; color: #667085; font-size: 12px; }
+        .status-pill { display:inline-block; padding:4px 10px; border-radius:999px; font-size:12px; font-weight:600; border:1px solid transparent; }
+        .status-success { color:#0f766e; background:#ccfbf1; border-color:#99f6e4; }
+        .status-warning { color:#b45309; background:#fef3c7; border-color:#fde68a; }
+        .status-default { color:#475467; background:#f2f4f7; border-color:#e4e7ec; }
+        .kv-label { color: #667085; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+        .kv-value { margin-top: 6px; font-size: 18px; font-weight: 600; }
+        .mini-card { background:#fbfcfe; border:1px solid #e7edf5; border-radius:8px; padding:16px; margin-bottom:12px; min-height:106px; }
+        .timeline-item { padding: 0 0 16px 18px; border-left: 2px solid #dbe4ef; position: relative; }
+        .timeline-item:before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #1f6feb; position: absolute; left: -6px; top: 3px; }
+        .timeline-time { color:#667085; font-size:12px; margin-bottom:4px; }
+        .timeline-title { font-weight:600; margin-bottom:4px; }
+        .app-tile { background:#fbfcfe; border:1px solid #e7edf5; border-radius:8px; padding:16px; margin-bottom:12px; }
+        .app-tile i { width: 20px; }
+    </style>
+</head>
+<body>
+<div class="coder-app">
+        <div>
+            <div class="panel-card">
+                <div class="row">
+                    <div class="col-sm-8">
+                        <h1 class="page-title">{{.workspace.name}}</h1>
+                        <div class="page-subtitle">{{.workspace.description}}</div>
+                        <div class="meta-line">用户 {{.workspace.owner}} · 模板 {{.workspace.template}} · 命名空间 {{.workspace.namespace}}</div>
+                    </div>
+                    <div class="col-sm-4 text-right">
+                        <span class="status-pill status-{{.workspace.statusClass}}">{{.workspace.status}}</span>
+                        <div style="margin-top:12px;">
+                            {{if .canLaunch}}
+                            <a href="{{.workspace.accessURL}}" class="btn btn-primary btn-sm js-open-workspace-tab" data-title="{{.workspace.name}}" data-url="{{.workspace.accessURL}}"><i class="fa fa-play"></i> {{.launchLabel}}</a>
+                            {{else}}
+                            <span class="btn btn-default btn-sm disabled"><i class="fa fa-plug"></i> {{.launchLabel}}</span>
+                            {{end}}
+                            <a href="#" class="btn btn-default btn-sm"><i class="fa fa-refresh"></i> 重新初始化</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-sm-4">
+                    <div class="mini-card">
+                        <div class="kv-label">CPU</div>
+                        <div class="kv-value">{{.workspace.cpu}}</div>
+                    </div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="mini-card">
+                        <div class="kv-label">内存</div>
+                        <div class="kv-value">{{.workspace.memory}}</div>
+                    </div>
+                </div>
+                <div class="col-sm-4">
+                    <div class="mini-card">
+                        <div class="kv-label">运行时长</div>
+                        <div class="kv-value">{{.workspace.uptime}}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-sm-6">
+                    <div class="panel-card">
+                        <h4 style="margin-top:0;">运行信息</h4>
+                        {{range .runtimeFacts}}
+                        <div class="mini-card">
+                            <div class="row">
+                                <div class="col-xs-7">
+                                    <div style="font-weight:600;">{{.name}}</div>
+                                    <div class="meta-line">版本 {{.version}}</div>
+                                </div>
+                                <div class="col-xs-5 text-right">
+                                    <span class="status-pill status-{{.statusClass}}">{{.status}}</span>
+                                    <div class="meta-line">{{.latency}}</div>
+                                </div>
+                            </div>
+                        </div>
+                        {{end}}
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="panel-card">
+                        <h4 style="margin-top:0;">启动后配置</h4>
+                        {{range .startupConfigs}}
+                        <div class="app-tile">
+                            <div style="font-weight:600;"><i class="{{.icon}}"></i> {{.name}}</div>
+                            <div class="meta-line">{{.description}}</div>
+                        </div>
+                        {{end}}
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-card">
+                <h4 style="margin-top:0;">最近启动记录</h4>
+                {{range .lifecycleTimeline}}
+                <div class="timeline-item">
+                    <div class="timeline-time">{{.time}}</div>
+                    <div class="timeline-title">{{.title}}</div>
+                    <div class="meta-line">{{.detail}}</div>
+                </div>
+                {{end}}
+            </div>
+        </div>
+</div>
+<script src="{{ossUrl}}/resource/js/jquery.min.js"></script>
+<script src="{{ossUrl}}/resource/js/bootstrap.min.js"></script>
+<script type="application/javascript">
+    $(function () {
+        $('.js-open-workspace-tab').on('click', function (event) {
+            var title = $(this).data('title') || '工作区';
+            var url = $(this).data('url');
+            if (!url) {
+                return;
+            }
+            if (window.parent && window.parent !== window && window.parent.$ && window.parent.$.modal && typeof window.parent.$.modal.openTab === 'function') {
+                event.preventDefault();
+                window.parent.$.modal.openTab(title, url);
+            }
+        });
+    });
+</script>
+</body>
+</html>
